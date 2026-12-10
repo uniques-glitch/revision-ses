@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Révisions SES terminale</title>
+<meta name="claude:search" content="Application de révision du bac de SES (sciences économiques et sociales) en terminale, organisée par chapitre du programme. On y lit une fiche par chapitre, on retourne des flashcards, on répond à des QCM et on complète des phrases à trous, avec une progression enregistrée. Style cahier d’écolier : bandeau bleu encre, cartes bristol jaunes, marge rouge. Genre : flashcards, quiz, appli de révision type Anki.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Atkinson+Hyperlegible:wght@400;700&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: un cahier de révision sérieux mais joueur, tutoiement, phrases courtes.
+   IDEA: la fiche bristol et la copie double à marge rouge.
+   PICTURE: une carte bristol qui se retourne, en tête de page (carte du jour) et au centre des flashcards.
+   COLOUR and TYPE: bleu encre dominant, jaune bristol en soutien, rouge marge en accent ; Archivo, Atkinson Hyperlegible, Kalam pour l’écriture à la main.
+   LAYOUT: bandeau bleu pleine largeur, puis liste des chapitres par partie ; une colonne de travail par chapitre. */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0d1330);--ink:light-dark(#141a33,#e9ecf8);--soft:light-dark(#5a6180,#a8afcc);
+--blue:light-dark(#2340b0,#1d2c86);--blue2:light-dark(#e8edff,#18214d);--line:light-dark(#d9def0,#2a3363);
+--card:light-dark(#fff2ae,#2b2f52);--cardink:light-dark(#2a2410,#f3eed2);--rule:light-dark(#a8c4ec,#3d4680);
+--red:light-dark(#d92f45,#ff6b7d);--ok:light-dark(#1d7a46,#5fd394);--okbg:light-dark(#e3f5ea,#123726);--kobg:light-dark(#fde6e9,#3d1720)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Archivo,system-ui,sans-serif;line-height:1.08;text-wrap:balance;margin:0}
+button{font:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+.top{background:var(--blue);color:#fff}
+.top .wrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:center}
+.top h1{font-size:clamp(34px,5vw,52px);font-weight:800}
+.top p{margin:10px 0 0;color:#dfe5ff;max-width:46ch}
+.stats{display:flex;flex-wrap:wrap;gap:10px;margin:22px 0}
+.stat{background:rgba(255,255,255,.12);border-radius:12px;padding:8px 14px}
+.stat b{display:block;font:800 26px Archivo,sans-serif}
+.stat span{font-size:14px;color:#dfe5ff}
+.btns{display:flex;flex-wrap:wrap;gap:10px}
+.b{min-height:46px;padding:10px 18px;border-radius:12px;border:2px solid transparent;font-weight:700;background:var(--blue);color:#fff}
+.b.w{background:#fff;color:#2340b0}
+.b.g{background:transparent;color:inherit;border-color:currentColor}
+.b.r{background:var(--red);color:#fff}
+.b:disabled{opacity:.4;cursor:default}
+.top.small .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.top.small{padding-block:14px}
+.top.small h1{font-size:22px}
+.top.small .stats{margin:0}
+.top.small .stat{padding:4px 12px}.top.small .stat b{font-size:18px;display:inline;margin-right:6px}
+.home-link{color:#fff;text-decoration:none}
+/* carte bristol */
+.flipbox{perspective:1200px}
+.flip{position:relative;width:100%;min-height:260px;border:0;padding:0;background:none;color:var(--cardink);transform-style:preserve-3d;transition:transform .5s;text-align:left}
+.flip.on{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;border-radius:14px;padding:26px 26px 22px 48px;display:flex;flex-direction:column;justify-content:center;
+background:var(--card) repeating-linear-gradient(transparent 0 33px,var(--rule) 33px 34px);background-position:0 18px;box-shadow:0 1px 0 rgba(0,0,0,.08),0 14px 30px -14px rgba(0,0,0,.45)}
+.face::before{content:"";position:absolute;left:32px;top:0;bottom:0;width:2px;background:var(--red);opacity:.7}
+.face.back{transform:rotateY(180deg)}
+.face small{font-size:13px;color:var(--soft);font-weight:700;position:absolute;top:12px;left:48px}
+.face .term{font:700 clamp(26px,4vw,36px)/1.15 Kalam,cursive}
+.face .def{font-size:18px;line-height:1.5}
+.face .hint{position:absolute;bottom:10px;right:16px;font-size:13px;color:var(--soft)}
+.stackpic{position:relative}
+.stackpic::before,.stackpic::after{content:"";position:absolute;inset:0;border-radius:14px;background:var(--card);opacity:.55;transform:rotate(-4deg) translate(-6px,8px)}
+.stackpic::after{opacity:.3;transform:rotate(5deg) translate(8px,10px)}
+.stackpic .flipbox{position:relative;z-index:1}
+@media (prefers-reduced-motion:reduce){.flip{transition:none}}
+/* chapitres */
+.part{margin-bottom:40px}
+.part h2{font-size:30px;margin-bottom:6px}
+.part>p{margin:0 0 18px;color:var(--soft)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:16px}
+.tile{display:flex;flex-direction:column;gap:10px;text-align:left;padding:18px 18px 16px;border-radius:14px;border:2px solid var(--line);background:var(--bg);color:inherit;min-height:190px}
+.tile:hover{border-color:var(--blue)}
+.tile h3{font-size:21px}
+.tile .q{font-size:15px;color:var(--soft);flex:1}
+.tag{align-self:flex-start;font-size:13px;font-weight:700;padding:3px 10px;border-radius:99px;background:var(--blue2);color:var(--ink)}
+.tag.off{background:transparent;border:1px solid var(--line);color:var(--soft)}
+.bar{height:10px;border-radius:9px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--red);border-radius:9px}
+.pct{font-size:14px;color:var(--soft);display:flex;justify-content:space-between}
+/* chapitre */
+.chead{display:flex;flex-direction:column;gap:10px;margin-bottom:20px}
+.chead h2{font-size:clamp(28px,4vw,40px)}
+.chead .q{color:var(--soft);font-size:18px;margin:0}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:26px;border-bottom:2px solid var(--line);padding-bottom:12px}
+.tab{min-height:44px;padding:8px 16px;border-radius:10px;border:2px solid var(--line);background:none;color:inherit;font-weight:700}
+.tab[aria-selected=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+.paper{max-width:780px;padding:8px 0 8px 40px;position:relative}
+.paper::before{content:"";position:absolute;left:14px;top:0;bottom:0;width:2px;background:var(--red);opacity:.6}
+.paper p{margin:0 0 16px}
+.paper h3{font-size:24px;margin:28px 0 14px}
+.meca{list-style:none;padding:0;margin:0;counter-reset:m}
+.meca li{counter-increment:m;position:relative;padding:0 0 18px 46px}
+.meca li::before{content:counter(m);position:absolute;left:0;top:-2px;width:32px;height:32px;border-radius:50%;background:var(--blue);color:#fff;font:800 16px/32px Archivo,sans-serif;text-align:center}
+.meca li:not(:last-child)::after{content:"";position:absolute;left:15px;top:32px;bottom:2px;width:2px;background:var(--line)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{background:var(--card);color:var(--cardink);border-radius:8px;padding:4px 10px;font-size:15px}
+.work{max-width:720px}
+.meta{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;color:var(--soft);font-size:15px;margin-bottom:12px}
+.judge{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:20px}
+.judge .b{min-height:54px}
+.kbd{font-size:13px;color:var(--soft);margin-top:10px}
+.qq{font:700 22px/1.3 Archivo,sans-serif;margin:0 0 18px}
+.opts{display:grid;gap:10px}
+.opt{text-align:left;min-height:52px;padding:12px 16px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:inherit}
+.opt:hover:not(:disabled){border-color:var(--blue)}
+.opt.good{border-color:var(--ok);background:var(--okbg)}
+.opt.bad{border-color:var(--red);background:var(--kobg)}
+.opt:disabled{cursor:default}
+.ex{margin-top:16px;padding:14px 16px;border-radius:12px;background:var(--blue2)}
+.ex b{display:block}
+.end{padding:28px;border-radius:16px;background:var(--card);color:var(--cardink);text-align:center}
+.end .big{font:800 clamp(44px,8vw,64px)/1 Archivo,sans-serif;margin:6px 0}
+.end .btns{justify-content:center;margin-top:16px}
+.trou{padding:16px 0;border-bottom:1px solid var(--line)}
+.trou p{margin:0 0 10px;line-height:2.2}
+.trou input{font:inherit;font-size:16px;border:0;border-bottom:2px solid var(--blue);background:var(--blue2);color:inherit;padding:2px 6px;border-radius:6px 6px 0 0;max-width:100%}
+.trou input.okk{border-color:var(--ok);background:var(--okbg)}
+.trou input.ko{border-color:var(--red);background:var(--kobg)}
+.trou .btns .b{min-height:40px;padding:6px 14px;font-size:15px}
+.done{color:var(--ok);font-weight:700;font-size:15px}
+.back{display:inline-flex;align-items:center;min-height:44px;color:var(--blue);font-weight:700;text-decoration:none}
+:root[data-theme=dark] .back{color:#aab8ff}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .back{color:#aab8ff}}
+footer{border-top:2px solid var(--line);color:var(--soft);font-size:14px}
+footer p{margin:0 0 8px;max-width:80ch}
+.confirm{display:none;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px}
+.confirm.on{display:flex}
+@media(max-width:760px){.top .wrap{grid-template-columns:minmax(0,1fr)}.flip{min-height:240px}.face{padding:24px 18px 20px 42px}.face::before{left:26px}.face small{left:42px}.paper{padding-left:30px}.paper::before{left:8px}}
+</style>
+</head>
+<body>
+<header class="band top" id="top"></header>
+<main class="band"><div class="wrap" id="app"><p>Chargement…</p></div></main>
+<footer class="band"><div class="wrap">
+<p>Contenu rédigé à partir du programme officiel de SES de terminale (BO spécial n° 8 du 25 juillet 2019). Les chapitres marqués « Au bac écrit 2027 » sont les 9 questions retenues pour l’épreuve écrite de juin 2027 (4 heures). Les 3 autres sont évalués en contrôle continu.</p>
+<p>La progression est enregistrée dans ce navigateur uniquement.</p>
+<button class="b g" id="reset" type="button">Remettre ma progression à zéro</button>
+<div class="confirm" id="confirm"><span>Tout effacer ?</span><button class="b r" id="rzyes" type="button">Oui, effacer</button><button class="b g" id="rzno" type="button">Annuler</button></div>
+</div></footer>
+<script>
+const CH=[
+{id:"croissance",part:"eco",bac:true,t:"Quelles sont les sources et les défis de la croissance économique ?",c:"Croissance",
+fiche:[
+"La croissance économique est l’augmentation durable de la production de biens et services. On la mesure par le taux de variation du PIB en volume (corrigé de la hausse des prix).",
+"Deux sources : l’accumulation des facteurs de production (plus de travail, plus de capital) et le progrès technique, qui permet de produire plus avec les mêmes quantités de facteurs.",
+"La part de la croissance que l’augmentation des facteurs n’explique pas est attribuée au progrès technique : c’est la productivité globale des facteurs (PGF), appelée aussi « résidu ».",
+"Dans les théories de la croissance endogène, le progrès technique n’arrive pas de l’extérieur : il vient des investissements en recherche-développement, en capital humain et en infrastructures publiques, qui produisent des externalités positives.",
+"Les institutions comptent, en particulier les droits de propriété : un brevet garantit à l’innovateur un monopole temporaire et l’incite à innover.",
+"L’innovation détruit des activités anciennes et en crée de nouvelles : c’est la destruction créatrice (Schumpeter). Elle peut aussi creuser les inégalités de revenus, car l’innovateur touche une rente.",
+"La croissance rencontre des limites écologiques : épuisement des ressources, pollution, réchauffement climatique. Le débat oppose la soutenabilité faible (le capital naturel peut être remplacé par d’autres capitaux) et la soutenabilité forte (une partie du capital naturel est irremplaçable)."],
+meca:["Les entreprises investissent en recherche-développement","Elles innovent (nouveaux produits, nouveaux procédés)","La productivité augmente","Les coûts et les prix baissent, les salaires et les profits peuvent augmenter","La demande augmente, la production aussi : c’est la croissance","Les profits supplémentaires financent de nouveaux investissements"],
+cartes:[
+["PIB (produit intérieur brut)","Somme des valeurs ajoutées produites sur le territoire national pendant une année, par des unités résidentes."],
+["PIB en volume","PIB calculé à prix constants, c’est-à-dire corrigé de la variation des prix. Il mesure l’évolution réelle de la production."],
+["Croissance économique","Augmentation durable de la production de biens et services d’un pays, mesurée par le taux de variation du PIB en volume."],
+["Facteurs de production","Le travail et le capital, combinés pour produire des biens et services."],
+["Progrès technique","Ensemble des innovations qui augmentent l’efficacité de la combinaison des facteurs de production."],
+["Productivité globale des facteurs (PGF)","Efficacité de la combinaison du travail et du capital. Sa hausse correspond à la part de la croissance qui n’est pas due à l’augmentation des quantités de facteurs."],
+["Croissance endogène","Théorie selon laquelle le progrès technique résulte des décisions d’investissement des agents (R&D, capital humain, infrastructures), et entretient la croissance."],
+["Externalité positive","Effet favorable de l’activité d’un agent sur d’autres agents, sans compensation par le marché. Exemple : une découverte qui profite à d’autres entreprises."],
+["Capital humain","Ensemble des capacités productives d’un individu : connaissances, compétences, expérience, santé."],
+["Droits de propriété","Règles qui définissent qui peut utiliser un bien et en tirer un revenu. Le brevet est un droit de propriété intellectuelle."],
+["Destruction créatrice","Processus décrit par Schumpeter : les innovations font disparaître des activités anciennes et en font naître de nouvelles."],
+["Soutenabilité faible","Conception selon laquelle le capital naturel peut être remplacé par du capital physique, humain ou technologique."],
+["Soutenabilité forte","Conception selon laquelle une partie du capital naturel est irremplaçable et doit être préservée."]],
+qcm:[
+["La productivité globale des facteurs correspond à :",["La part de la croissance non expliquée par l’augmentation des quantités de travail et de capital","La production réalisée par heure de travail","La quantité de capital par travailleur","Le taux d’investissement d’un pays"],0,"La PGF mesure l’efficacité de la combinaison des facteurs. On l’attribue au progrès technique."],
+["Dans les théories de la croissance endogène, le progrès technique :",["Tombe « du ciel », il est exogène","Résulte des investissements des agents économiques","Freine la croissance à long terme","Ne concerne que les pays développés"],1,"Le progrès technique est produit par l’économie elle-même : R&D, capital humain, infrastructures."],
+["Qui a forgé l’expression « destruction créatrice » ?",["Keynes","Ricardo","Schumpeter","Marx"],2,"Joseph Schumpeter, dans les années 1940."],
+["Un brevet est :",["Une subvention publique à la recherche","Un droit de propriété intellectuelle qui donne un monopole temporaire","Un impôt sur l’innovation","Un diplôme d’ingénieur"],1,"Le brevet protège l’innovateur pendant une durée limitée (20 ans en général) et l’incite à innover."],
+["La soutenabilité forte suppose que :",["Le capital naturel peut toujours être remplacé par du capital technique","La croissance n’a pas de limites","Une partie du capital naturel ne peut pas être remplacée","Seul le capital humain compte"],2,"Dans cette conception, certaines ressources (climat stable, biodiversité) doivent être préservées."],
+["Pourquoi mesure-t-on la croissance par le PIB en volume ?",["Pour enlever l’effet de la hausse des prix","Pour tenir compte de la population","Pour inclure le travail domestique","Pour mesurer le bien-être"],0,"Le PIB en volume est calculé à prix constants : il ne reflète que la variation des quantités produites."],
+["Pourquoi l’innovation peut-elle augmenter les inégalités de revenus ?",["Parce qu’elle fait baisser tous les salaires","Parce que l’innovateur capte une rente temporaire","Parce qu’elle réduit le PIB","Parce qu’elle supprime les impôts"],1,"Le monopole temporaire de l’innovateur lui procure des revenus élevés, ce qui accroît les inégalités en haut de la distribution."],
+["Laquelle de ces dépenses est une source de croissance endogène ?",["Les dépenses de publicité","La construction d’infrastructures publiques","Les dépenses de consommation des ménages","Les importations"],1,"Les infrastructures publiques (routes, réseaux) améliorent la productivité de toutes les entreprises."]],
+trous:[
+"La productivité globale des facteurs mesure l’efficacité de la combinaison du [travail] et du [capital].",
+"Pour Schumpeter, l’innovation entraîne un processus de [destruction créatrice].",
+"Dans la soutenabilité [faible], le capital naturel peut être remplacé par du capital physique ou humain.",
+"Le [brevet] est un droit de propriété qui donne à l’innovateur un monopole temporaire.",
+"La croissance se mesure par le taux de variation du [PIB] en [volume]."]},
+
+{id:"commerce",part:"eco",bac:true,t:"Quels sont les fondements du commerce international et de l’internationalisation de la production ?",c:"Commerce international",
+fiche:[
+"Selon Ricardo, chaque pays a intérêt à se spécialiser dans la production pour laquelle il dispose d’un avantage comparatif, c’est-à-dire là où il est relativement le plus efficace, même s’il est moins efficace que les autres partout.",
+"Les avantages comparatifs viennent des différences de dotations factorielles (un pays riche en travail peu qualifié se spécialise dans les productions qui en utilisent beaucoup) et des différences de technologies.",
+"Une grande partie du commerce a lieu entre pays de niveau de développement proche et porte sur des produits similaires : c’est le commerce intra-branche. Il s’explique par la demande de variété des consommateurs (différenciation des produits) et par les économies d’échelle.",
+"La compétitivité d’un pays repose sur les prix (coûts salariaux, taux de change) et sur des éléments hors prix (qualité, innovation, image de marque, service après-vente).",
+"Les firmes multinationales fragmentent la chaîne de valeur : chaque étape de la production est localisée là où elle coûte le moins ou rapporte le plus (coûts, accès au marché, qualifications).",
+"Le commerce apporte des gains (prix plus bas, plus de variété, gains de productivité) mais il a des perdants : il peut accroître les inégalités à l’intérieur des pays, par exemple au détriment des travailleurs peu qualifiés des pays développés.",
+"Le protectionnisme (droits de douane, quotas, normes) peut protéger une industrie naissante ou des emplois, mais il augmente les prix pour les consommateurs et expose à des mesures de représailles."],
+meca:["Chaque pays se spécialise selon son avantage comparatif","La production mondiale augmente avec les mêmes ressources","Les pays échangent leurs surplus","Les prix baissent et le pouvoir d’achat augmente","Mais les secteurs concurrencés par les importations perdent des emplois"],
+cartes:[
+["Avantage comparatif","Production dans laquelle un pays est relativement le plus efficace (ou le moins inefficace) par rapport aux autres pays. Notion de Ricardo."],
+["Dotations factorielles","Quantités de facteurs de production (travail, capital, ressources naturelles) dont dispose un pays."],
+["Commerce intra-branche","Échanges croisés de produits similaires entre pays, par exemple la France et l’Allemagne qui s’échangent des voitures."],
+["Différenciation des produits","Stratégie qui consiste à proposer des produits proches mais distincts (qualité, design, marque) pour répondre à la demande de variété."],
+["Économies d’échelle","Baisse du coût unitaire de production quand la quantité produite augmente."],
+["Compétitivité prix","Capacité à vendre grâce à des prix plus bas que ceux des concurrents."],
+["Compétitivité hors prix","Capacité à vendre grâce à d’autres éléments que le prix : qualité, innovation, image de marque, délais, service après-vente."],
+["Firme multinationale (FMN)","Entreprise qui possède au moins une unité de production à l’étranger (filiale)."],
+["Chaîne de valeur mondiale","Découpage du processus de production en étapes réparties dans plusieurs pays."],
+["Libre-échange","Situation où les échanges internationaux ne rencontrent aucun obstacle (droits de douane, quotas)."],
+["Protectionnisme","Ensemble des mesures qui protègent la production nationale de la concurrence étrangère : droits de douane, quotas, normes."],
+["Droit de douane","Taxe prélevée sur un produit importé."],
+["Protectionnisme éducateur","Protection temporaire d’une industrie naissante le temps qu’elle devienne compétitive (Friedrich List)."]],
+qcm:[
+["Selon Ricardo, un pays moins efficace que ses partenaires dans toutes les productions :",["N’a aucun intérêt à échanger","A intérêt à se spécialiser là où son désavantage est le plus faible","Doit pratiquer le protectionnisme","Doit produire tout lui-même"],1,"C’est le principe de l’avantage comparatif : tout le monde gagne à se spécialiser."],
+["La France exporte des voitures vers l’Allemagne et importe des voitures allemandes. C’est :",["Du commerce intra-branche","Du commerce inter-branche","Du protectionnisme","Une délocalisation"],0,"Échange croisé de produits similaires entre pays comparables."],
+["Lequel est un élément de compétitivité hors prix ?",["Un coût salarial bas","Une dépréciation de la monnaie","La qualité et l’image de marque","Une baisse des cotisations sociales"],2,"Les trois autres agissent sur les prix."],
+["Un quota d’importation est :",["Une taxe sur les importations","Une limite à la quantité importée","Une subvention à l’exportation","Une norme sanitaire"],1,"Le quota fixe une quantité maximale de produits importés."],
+["Qui a défendu le protectionnisme éducateur ?",["Adam Smith","David Ricardo","Friedrich List","John Maynard Keynes"],2,"Friedrich List, au XIXe siècle, pour protéger l’industrie allemande naissante."],
+["Le commerce intra-branche s’explique surtout par :",["Les différences de dotations factorielles","La demande de variété et les économies d’échelle","Les quotas","Les différences de climat"],1,"Les consommateurs veulent des produits variés, et les firmes produisent en grande quantité pour baisser leurs coûts."],
+["Dans les pays développés, l’ouverture au commerce peut défavoriser :",["Les travailleurs peu qualifiés des secteurs concurrencés","Les consommateurs","Les entreprises exportatrices","Les travailleurs très qualifiés"],0,"Ils sont en concurrence avec des pays où le travail peu qualifié est abondant et moins cher."],
+["Un iPhone conçu aux États-Unis, assemblé en Chine avec des composants coréens et japonais illustre :",["Le protectionnisme","La fragmentation de la chaîne de valeur","Le commerce intra-branche","L’avantage absolu"],1,"Chaque étape est localisée dans un pays différent."]],
+trous:[
+"Selon Ricardo, chaque pays doit se spécialiser selon son avantage [comparatif].",
+"Le commerce [intra-branche] désigne l’échange de produits similaires entre pays.",
+"La qualité ou l’image de marque relèvent de la compétitivité [hors prix].",
+"Un [droit de douane] est une taxe prélevée sur les produits importés.",
+"La baisse du coût unitaire quand la production augmente s’appelle des économies d’[échelle]."]},
+
+{id:"chomage",part:"eco",bac:true,t:"Comment lutter contre le chômage ?",c:"Chômage",
+fiche:[
+"Selon le BIT, un chômeur est une personne en âge de travailler qui n’a pas travaillé, même une heure, pendant la semaine de référence, qui est disponible pour travailler dans les deux semaines et qui a cherché activement un emploi (ou en a trouvé un qui commence dans moins de trois mois).",
+"Le taux de chômage rapporte le nombre de chômeurs à la population active (actifs occupés + chômeurs). Le taux d’emploi rapporte les actifs occupés à la population en âge de travailler.",
+"Les frontières sont floues : le halo autour du chômage regroupe des personnes sans emploi qui souhaitent travailler mais ne remplissent pas tous les critères du BIT ; le sous-emploi concerne surtout les temps partiels subis.",
+"Le chômage structurel dure même quand l’activité est bonne. Il vient des difficultés d’appariement entre offres et demandes d’emploi (qualifications, lieux), des asymétries d’information, des salaires d’efficience et des institutions du marché du travail (salaire minimum, règles de protection de l’emploi).",
+"Le chômage conjoncturel vient d’un ralentissement de l’activité : quand la demande de biens et services baisse, les entreprises produisent moins et embauchent moins (Keynes).",
+"Les politiques de lutte : soutien de la demande globale (relance budgétaire ou monétaire) contre le chômage conjoncturel ; baisse du coût du travail peu qualifié, formation, amélioration de l’appariement et flexibilisation du marché du travail contre le chômage structurel."],
+meca:["L’employeur ne connaît pas l’effort réel de ses salariés (asymétrie d’information)","Il verse un salaire supérieur au salaire d’équilibre pour les motiver et les fidéliser : c’est le salaire d’efficience","À ce salaire, plus de personnes veulent travailler que d’emplois proposés","Une partie des demandeurs reste sans emploi : chômage structurel"],
+cartes:[
+["Chômeur au sens du BIT","Personne sans emploi pendant la semaine de référence, disponible dans les deux semaines et qui recherche activement un emploi."],
+["Population active","Ensemble des personnes qui occupent un emploi ou qui en cherchent un (actifs occupés + chômeurs)."],
+["Taux de chômage","Chômeurs ÷ population active × 100."],
+["Taux d’emploi","Actifs occupés ÷ population en âge de travailler × 100."],
+["Halo autour du chômage","Personnes sans emploi qui souhaitent travailler mais ne sont pas comptées comme chômeurs (pas disponibles tout de suite ou pas de recherche active)."],
+["Sous-emploi","Personnes qui ont un emploi mais travaillent moins qu’elles le souhaitent, surtout les temps partiels subis."],
+["Chômage structurel","Chômage lié au fonctionnement du marché du travail et à l’organisation de l’économie, qui persiste même quand l’activité est bonne."],
+["Chômage conjoncturel","Chômage lié à un ralentissement de l’activité économique."],
+["Appariement","Rencontre entre une offre et une demande de travail. Il est difficile quand les qualifications ou les lieux ne correspondent pas."],
+["Asymétrie d’information","Situation où une partie à un échange dispose d’informations que l’autre n’a pas."],
+["Salaire d’efficience","Salaire supérieur au salaire d’équilibre, versé par l’employeur pour motiver et fidéliser ses salariés."],
+["Demande effective","Pour Keynes, demande anticipée par les entreprises, qui détermine le niveau de production et donc d’emploi."],
+["Flexibilisation du marché du travail","Mesures qui facilitent l’ajustement de l’emploi et des salaires : contrats plus souples, assouplissement des licenciements."]],
+qcm:[
+["Une étudiante qui ne cherche pas d’emploi est :",["Chômeuse","Active occupée","Inactive","Dans le halo du chômage"],2,"Elle ne travaille pas et ne cherche pas d’emploi : elle ne fait pas partie de la population active."],
+["Le taux de chômage se calcule en rapportant les chômeurs :",["À la population totale","À la population active","À la population en âge de travailler","Aux actifs occupés"],1,"Chômeurs ÷ (actifs occupés + chômeurs)."],
+["Le salaire d’efficience peut créer du chômage car :",["Il est inférieur au salaire d’équilibre","Il est supérieur au salaire d’équilibre","Il supprime les asymétries d’information","Il augmente la demande de travail"],1,"À ce niveau de salaire, l’offre de travail dépasse la demande de travail."],
+["Le chômage conjoncturel est lié :",["À une insuffisance de la demande globale","Aux problèmes d’appariement","Au salaire minimum","Aux qualifications inadaptées"],0,"C’est l’analyse de Keynes : les entreprises embauchent selon la demande qu’elles anticipent."],
+["Une personne au temps partiel qui voudrait travailler plus est :",["Au chômage","En sous-emploi","Inactive","Dans le halo"],1,"Elle a un emploi mais travaille moins qu’elle le souhaite."],
+["Quelle mesure vise surtout le chômage structurel ?",["Une baisse des taux d’intérêt par la banque centrale","Une hausse des dépenses publiques","Un programme de formation des demandeurs d’emploi","Une baisse de la TVA"],2,"La formation améliore l’appariement entre qualifications et emplois disponibles."],
+["Des offres d’emploi restent non pourvues dans le bâtiment alors que le chômage est élevé. C’est un problème :",["D’appariement","De demande effective","De salaire d’efficience","De taux de change"],0,"Offres et demandes ne se rencontrent pas (qualifications, lieux)."],
+["Les allègements de cotisations sociales sur les bas salaires visent à :",["Augmenter le coût du travail peu qualifié","Baisser le coût du travail peu qualifié","Supprimer le salaire minimum","Augmenter la demande globale"],1,"En baissant le coût du travail, ils incitent les entreprises à embaucher des salariés peu qualifiés."]],
+trous:[
+"Le taux de chômage est le rapport entre le nombre de chômeurs et la population [active].",
+"Un salaire supérieur au salaire d’équilibre versé pour motiver les salariés est un salaire d’[efficience].",
+"Le chômage [conjoncturel] est lié à un ralentissement de l’activité économique.",
+"Les personnes qui souhaitent travailler sans être comptées comme chômeurs forment le [halo] autour du chômage.",
+"Pour Keynes, le niveau de l’emploi dépend de la demande [effective]."]},
+
+{id:"crises",part:"eco",bac:false,t:"Comment expliquer les crises financières et réguler le système financier ?",c:"Crises financières",
+fiche:[
+"Une crise financière se manifeste par une chute brutale du prix des actifs (krach boursier ou immobilier), des faillites d’institutions financières et souvent des paniques bancaires. Exemples : 1929 et 2008 (crise des subprimes).",
+"Une bulle spéculative se forme quand le prix d’un actif augmente bien au-delà de sa valeur fondamentale, porté par les anticipations de hausse et les comportements mimétiques.",
+"Quand la bulle éclate, les ventes en masse font chuter les prix. Les pertes se propagent : panique bancaire (les déposants retirent leur argent), faillites en chaîne, assèchement du crédit.",
+"La crise touche l’économie réelle : effet de richesse négatif (les ménages se sentent plus pauvres et consomment moins), contraction du crédit, baisse de l’investissement, récession.",
+"Les banques peuvent prendre trop de risques si elles pensent être sauvées en cas de difficulté : c’est l’aléa moral.",
+"La régulation passe par la supervision bancaire (en zone euro, par la BCE) et par des ratios de solvabilité qui imposent aux banques un niveau minimum de fonds propres. La banque centrale peut aussi jouer le rôle de prêteur en dernier ressort."],
+meca:["Le prix d’un actif monte","Les agents anticipent de nouvelles hausses et achètent, souvent à crédit (mimétisme)","Une bulle se forme","Un retournement fait vendre en masse : krach","Les banques subissent des pertes et réduisent le crédit","Consommation et investissement baissent : récession"],
+cartes:[
+["Bulle spéculative","Hausse du prix d’un actif très au-dessus de sa valeur fondamentale, entretenue par des anticipations de hausse."],
+["Krach","Chute brutale et importante du prix des actifs sur un marché."],
+["Comportement mimétique","Fait d’imiter les décisions des autres agents, parce qu’on suppose qu’ils sont mieux informés."],
+["Panique bancaire","Retraits massifs des dépôts par des clients qui craignent la faillite de leur banque."],
+["Faillites bancaires en chaîne","Propagation des difficultés d’une banque aux autres, car elles se prêtent entre elles."],
+["Effet de richesse négatif","Baisse de la consommation des ménages provoquée par la baisse de la valeur de leur patrimoine."],
+["Contraction du crédit (credit crunch)","Forte baisse des crédits accordés par les banques à l’économie."],
+["Aléa moral","Prise de risque excessive d’un agent qui sait qu’il ne supportera pas seul les conséquences de ses actes."],
+["Risque systémique","Risque que la défaillance d’une institution entraîne celle de tout le système financier."],
+["Ratio de solvabilité","Règle qui impose aux banques de détenir un minimum de fonds propres par rapport aux risques qu’elles prennent."],
+["Supervision bancaire","Contrôle des banques par une autorité (en zone euro, la BCE) pour vérifier qu’elles respectent les règles."],
+["Prêteur en dernier ressort","Rôle de la banque centrale qui prête aux banques en difficulté pour éviter une crise de liquidité."]],
+qcm:[
+["Une bulle spéculative apparaît quand :",["Le prix d’un actif dépasse fortement sa valeur fondamentale","Les taux d’intérêt montent","Les banques ferment","Le PIB baisse"],0,"Les anticipations de hausse font monter le prix sans lien avec la valeur réelle de l’actif."],
+["La crise de 2008 a commencé sur le marché :",["Du pétrole","Des crédits immobiliers à risque aux États-Unis","Des changes en Asie","Des matières premières agricoles"],1,"Ce sont les crédits « subprimes »."],
+["L’aléa moral désigne :",["La peur des épargnants","La prise de risque excessive d’un agent qui se sait protégé","La chute des prix","La baisse du crédit"],1,"Une banque qui se croit « trop grosse pour faire faillite » peut prendre trop de risques."],
+["Un ratio de solvabilité impose aux banques :",["Un taux d’intérêt maximum","Un minimum de fonds propres","Un nombre maximum de clients","Un montant de dépôts minimum"],1,"Les fonds propres absorbent les pertes en cas de difficulté."],
+["L’effet de richesse négatif passe par :",["La baisse de la consommation due à la baisse du patrimoine","La hausse des salaires","La baisse des impôts","La hausse des exportations"],0,"Les ménages dont le patrimoine perd de la valeur consomment moins."],
+["Qui supervise les grandes banques de la zone euro ?",["La Commission européenne","Le FMI","La BCE","Le Parlement européen"],2,"Depuis 2014, dans le cadre de l’Union bancaire."]],
+trous:[
+"Un retrait massif des dépôts par les clients d’une banque est une [panique] bancaire.",
+"La banque centrale peut agir comme prêteur en dernier [ressort].",
+"Les agents qui imitent les autres ont un comportement [mimétique].",
+"La forte baisse des crédits accordés par les banques s’appelle la contraction du [crédit]."]},
+
+{id:"europe",part:"eco",bac:true,t:"Quelles politiques économiques dans le cadre européen ?",c:"Politiques européennes",
+fiche:[
+"L’intégration européenne a avancé par étapes : marché unique (libre circulation des biens, des services, des capitaux et des personnes), puis union économique et monétaire avec l’euro (1999 pour les marchés, 2002 pour les pièces et billets).",
+"La politique de la concurrence, menée par la Commission européenne, interdit les ententes (cartels) et les abus de position dominante, contrôle les fusions et encadre les aides d’État. Elle vise à faire baisser les prix et à encourager l’innovation.",
+"La politique monétaire est conduite par la Banque centrale européenne (BCE). Son objectif principal est la stabilité des prix (une inflation de 2 % à moyen terme). Son instrument principal est le taux directeur.",
+"La politique budgétaire reste nationale. Elle peut relancer l’activité (effet multiplicateur), mais elle est encadrée par des règles européennes : déficit public limité à 3 % du PIB et dette publique à 60 % du PIB.",
+"Dans une zone monétaire, un choc asymétrique (qui touche un pays plus que les autres) est difficile à gérer : le pays ne peut plus dévaluer ni fixer son taux d’intérêt.",
+"Les politiques budgétaires doivent être coordonnées : un pays peut profiter de la relance des autres sans faire d’effort (comportement de passager clandestin)."],
+meca:["Un seul pays de la zone euro entre en récession (choc asymétrique)","La BCE fixe le même taux pour tous : elle ne baisse pas ses taux pour lui seul","Le pays ne peut pas dévaluer sa monnaie","Il ne lui reste que la politique budgétaire","Mais elle est limitée par les règles européennes, d’où le besoin de coordination"],
+cartes:[
+["Marché unique","Espace sans frontières intérieures où circulent librement biens, services, capitaux et personnes."],
+["Union économique et monétaire (UEM)","Étape de l’intégration européenne qui a créé l’euro et une politique monétaire unique."],
+["Politique de la concurrence","Politique qui lutte contre les ententes, les abus de position dominante, contrôle les concentrations et les aides d’État."],
+["Entente (cartel)","Accord entre entreprises pour limiter la concurrence, par exemple en fixant ensemble les prix."],
+["Abus de position dominante","Comportement d’une entreprise qui profite de son poids sur le marché pour évincer ses concurrents ou imposer ses conditions."],
+["Politique monétaire","Action de la banque centrale sur la quantité de monnaie et les taux d’intérêt, pour assurer la stabilité des prix."],
+["Taux directeur","Taux d’intérêt fixé par la banque centrale, qui influence les taux pratiqués par les banques."],
+["Politique budgétaire","Utilisation des dépenses et des recettes publiques pour agir sur l’activité économique."],
+["Effet multiplicateur","Une hausse de la dépense publique entraîne une hausse plus que proportionnelle de la production, car les revenus distribués sont en partie dépensés."],
+["Déficit public","Situation où les dépenses des administrations publiques dépassent leurs recettes sur une année."],
+["Choc asymétrique","Événement qui touche un pays (ou une région) d’une zone monétaire plus que les autres."],
+["Coordination des politiques","Action concertée des États pour éviter que leurs politiques se neutralisent ou que certains profitent de l’effort des autres."]],
+qcm:[
+["L’objectif principal de la BCE est :",["Le plein emploi","La stabilité des prix","L’équilibre budgétaire","La croissance des exportations"],1,"Une inflation de 2 % à moyen terme."],
+["Qui conduit la politique de la concurrence dans l’UE ?",["La BCE","La Commission européenne","Le Conseil de l’Europe","Les banques"],1,"La Commission peut infliger des amendes aux entreprises."],
+["Des entreprises qui se mettent d’accord sur leurs prix forment :",["Une entente","Une fusion","Un monopole naturel","Une aide d’État"],0,"Les ententes sont interdites car elles empêchent la baisse des prix."],
+["Selon les règles budgétaires européennes, le déficit public doit rester sous :",["1 % du PIB","3 % du PIB","10 % du PIB","60 % du PIB"],1,"60 % est le plafond pour la dette, pas pour le déficit."],
+["Un choc asymétrique est un choc qui :",["Touche tous les pays de la même façon","Touche un pays plus que les autres","Ne touche que la BCE","Augmente toujours l’inflation"],1,"Il pose problème car la politique monétaire est commune."],
+["Pour relancer l’activité, une banque centrale peut :",["Baisser son taux directeur","Augmenter les impôts","Réduire les dépenses publiques","Augmenter son taux directeur"],0,"Le crédit devient moins cher, ce qui soutient l’investissement et la consommation."],
+["Un pays qui profite de la relance de ses voisins sans relancer lui-même se comporte en :",["Prêteur en dernier ressort","Passager clandestin","Monopole","Cartel"],1,"D’où l’intérêt de coordonner les politiques budgétaires."]],
+trous:[
+"La politique monétaire de la zone euro est conduite par la [BCE].",
+"La politique de la concurrence interdit les [ententes] et les abus de position dominante.",
+"Un choc qui touche un seul pays d’une zone monétaire est un choc [asymétrique].",
+"La hausse de la dépense publique peut avoir un effet [multiplicateur] sur la production.",
+"L’objectif d’inflation de la BCE est de [2] % à moyen terme."]},
+
+{id:"structure",part:"socio",bac:true,t:"Comment est structurée la société française actuelle ?",c:"Structure sociale",
+fiche:[
+"Plusieurs critères hiérarchisent les individus : profession et catégorie socioprofessionnelle (PCS), revenus, patrimoine, diplôme, mais aussi composition du ménage, âge, sexe et lieu de résidence.",
+"La structure socioprofessionnelle a changé depuis 1950 : salarisation (la plupart des actifs sont salariés), tertiarisation (montée des services), élévation du niveau de qualification et féminisation des emplois.",
+"Pour Marx, les classes sociales se définissent par leur place dans les rapports de production (bourgeoisie, prolétariat). Une classe « en soi » devient une classe « pour soi » quand ses membres prennent conscience de leurs intérêts communs et se mobilisent.",
+"Pour Weber, la hiérarchie sociale a plusieurs dimensions : économique (classes, selon les chances d’accès aux biens), sociale (groupes de statut, selon le prestige) et politique (partis, selon le pouvoir).",
+"Le débat porte sur la pertinence d’une analyse en classes. Certains parlent de moyennisation (Mendras) et d’individualisation, qui brouillent les frontières de classes.",
+"D’autres soulignent que les inégalités de revenus et surtout de patrimoine restent fortes, que les classes populaires et les classes supérieures ont des modes de vie distincts et que la bourgeoisie garde une forte conscience de classe (Pinçon et Pinçon-Charlot)."],
+meca:["Des individus occupent la même place dans la production","Ils ont des conditions de vie et des intérêts communs : classe en soi","Ils prennent conscience de ces intérêts","Ils se mobilisent face à une autre classe : classe pour soi"],
+cartes:[
+["PCS","Nomenclature de l’Insee qui classe les individus selon leur profession, leur statut, leur qualification. Révisée en 2020."],
+["Classe sociale","Grand groupe d’individus qui partagent une position proche dans la hiérarchie sociale et souvent des modes de vie."],
+["Classe en soi","Pour Marx, groupe qui partage une même place dans les rapports de production, sans en avoir forcément conscience."],
+["Classe pour soi","Pour Marx, classe dont les membres ont conscience de leurs intérêts communs et se mobilisent."],
+["Groupe de statut","Pour Weber, groupe défini par le prestige, l’honneur social et un style de vie commun."],
+["Approche multidimensionnelle de Weber","La hiérarchie sociale combine trois ordres : économique (classes), social (statut), politique (partis)."],
+["Moyennisation","Développement d’une vaste classe moyenne aux revenus et modes de vie proches (Henri Mendras)."],
+["Individualisation","Processus par lequel les individus se définissent moins par leur groupe d’appartenance et plus par leurs choix personnels."],
+["Salarisation","Hausse de la part des salariés dans la population active."],
+["Tertiarisation","Hausse de la part des emplois dans les services."],
+["Patrimoine","Ensemble des biens (immobiliers, financiers, professionnels) que possède un ménage à un moment donné."],
+["Conscience de classe","Sentiment d’appartenir à une classe et d’avoir des intérêts communs avec ses membres."]],
+qcm:[
+["Pour Marx, ce qui définit une classe sociale est :",["Le prestige","La place dans les rapports de production","Le niveau de diplôme","Le lieu de résidence"],1,"Propriétaires des moyens de production d’un côté, travailleurs de l’autre."],
+["Weber distingue trois dimensions de la hiérarchie sociale. Laquelle n’en fait pas partie ?",["Économique","Sociale (statut)","Politique","Religieuse"],3,"Les trois ordres sont économique, social et politique."],
+["La moyennisation désigne :",["Le développement d’une large classe moyenne","La hausse des inégalités","La disparition des ouvriers","La baisse des salaires"],0,"Thèse d’Henri Mendras dans les années 1980."],
+["Depuis 1950, la structure des emplois en France connaît :",["Une baisse de la part des salariés","Une tertiarisation","Une hausse de la part des agriculteurs","Une baisse du niveau de qualification"],1,"Les services représentent aujourd’hui plus des trois quarts des emplois."],
+["Une « classe pour soi » est une classe :",["Qui a conscience de ses intérêts et se mobilise","Qui vit isolée","Qui ne travaille pas","Définie par l’Insee"],0,"Chez Marx, c’est le passage de la classe en soi à la classe pour soi."],
+["Quelle inégalité est la plus forte en France ?",["Les inégalités de revenus","Les inégalités de patrimoine","Elles sont identiques","Il n’y a plus d’inégalités"],1,"Le patrimoine est beaucoup plus concentré que les revenus."],
+["Les sociologues Pinçon et Pinçon-Charlot ont étudié :",["La bourgeoisie et sa conscience de classe","Les agriculteurs","Le chômage","Les mouvements écologistes"],0,"Ils montrent que la grande bourgeoisie reste une classe mobilisée."]],
+trous:[
+"Pour Marx, une classe [en soi] devient une classe [pour soi] lorsqu’elle prend conscience de ses intérêts.",
+"Henri Mendras parle de [moyennisation] de la société française.",
+"Weber distingue l’ordre économique, l’ordre social et l’ordre [politique].",
+"La hausse de la part des emplois dans les services s’appelle la [tertiarisation].",
+"L’Insee classe les actifs dans la nomenclature des [PCS]."]},
+
+{id:"ecole",part:"socio",bac:false,t:"Quelle est l’action de l’École sur les destins individuels et sur l’évolution de la société ?",c:"École",
+fiche:[
+"L’École a plusieurs fonctions : transmettre des savoirs, socialiser, sélectionner et certifier (délivrer des diplômes qui donnent accès à des emplois).",
+"La massification de l’enseignement (forte hausse des effectifs, notamment au lycée et dans le supérieur) ne signifie pas une démocratisation complète : l’accès aux études s’est ouvert, mais les écarts selon l’origine sociale se déplacent vers les filières et les établissements (démocratisation ségrégative, Pierre Merle).",
+"Les inégalités de réussite selon l’origine sociale s’expliquent par le capital culturel transmis par la famille (Bourdieu), qui rend la culture scolaire plus familière aux enfants des milieux favorisés.",
+"Elles s’expliquent aussi par les stratégies des familles (choix d’options, d’établissements, de filières) et par les coûts et bénéfices perçus des études, qui diffèrent selon le milieu (Boudon).",
+"Les filles réussissent en moyenne mieux que les garçons à l’école, mais elles choisissent moins les filières scientifiques et techniques les plus valorisées. La socialisation différenciée selon le sexe l’explique en grande partie.",
+"La ségrégation scolaire (concentration des élèves selon leur origine sociale dans certains établissements) renforce les inégalités."],
+meca:["La famille transmet un capital culturel (langage, pratiques, rapport au savoir)","L’enfant est familier de la culture valorisée par l’École","Il réussit mieux et accède aux filières prestigieuses","L’École transforme ainsi des inégalités sociales en inégalités scolaires, présentées comme du mérite"],
+cartes:[
+["Massification scolaire","Forte hausse du nombre d’élèves et d’étudiants à un niveau d’enseignement."],
+["Démocratisation scolaire","Réduction des inégalités d’accès et de réussite scolaires selon l’origine sociale."],
+["Démocratisation ségrégative","Hausse de l’accès aux études qui s’accompagne d’une spécialisation sociale des filières (Pierre Merle)."],
+["Capital culturel","Ensemble des ressources culturelles (savoirs, diplômes, langage, biens culturels) transmises par la famille (Bourdieu)."],
+["Socialisation différenciée","Socialisation qui transmet des normes et des valeurs différentes selon le sexe ou le milieu social."],
+["Stratégies familiales","Choix des familles en matière d’orientation, d’options et d’établissements pour favoriser la réussite de leurs enfants."],
+["Calcul coût-avantage (Boudon)","Les familles comparent les coûts et les bénéfices attendus d’une poursuite d’études, qui varient selon leur position sociale."],
+["Ségrégation scolaire","Concentration d’élèves de même origine sociale dans certains établissements."],
+["Méritocratie","Système où les positions sociales sont attribuées selon le mérite (talent et effort)."],
+["Fonctions de l’École","Transmettre des savoirs, socialiser, sélectionner, certifier."]],
+qcm:[
+["Le capital culturel est une notion de :",["Raymond Boudon","Pierre Bourdieu","Émile Durkheim","Henri Mendras"],1,"Bourdieu et Passeron, Les Héritiers (1964) et La Reproduction (1970)."],
+["La massification scolaire désigne :",["La baisse des inégalités scolaires","La hausse des effectifs scolarisés","La fermeture des écoles","La hausse des redoublements"],1,"Massification n’est pas démocratisation."],
+["La démocratisation ségrégative signifie que :",["Tout le monde accède aux mêmes filières","L’accès aux études progresse mais les filières restent socialement marquées","L’École est fermée aux classes populaires","Les inégalités disparaissent"],1,"Le bac général et le bac professionnel ne recrutent pas les mêmes élèves."],
+["Selon Boudon, les inégalités scolaires viennent surtout :",["Des choix rationnels des familles selon leurs coûts et avantages","Du capital culturel seulement","Des gènes","Des professeurs"],0,"Les familles populaires anticipent des coûts plus élevés et des bénéfices plus incertains."],
+["Laquelle est une fonction de l’École ?",["Fixer les salaires","Certifier les compétences par des diplômes","Collecter les impôts","Mesurer le PIB"],1,"Les diplômes donnent accès aux emplois."],
+["Les filles choisissent moins les filières scientifiques en partie à cause :",["De moins bons résultats","D’une socialisation différenciée selon le sexe","D’une interdiction","Des frais d’inscription"],1,"Leurs résultats sont en moyenne meilleurs, mais les stéréotypes orientent leurs choix."]],
+trous:[
+"Pour Bourdieu, la famille transmet un capital [culturel] qui favorise la réussite scolaire.",
+"Pierre Merle parle de démocratisation [ségrégative].",
+"La hausse du nombre d’élèves scolarisés s’appelle la [massification].",
+"La concentration d’élèves de même milieu dans certains établissements est la [ségrégation] scolaire."]},
+
+{id:"mobilite",part:"socio",bac:true,t:"Quels sont les caractéristiques contemporaines et les facteurs de la mobilité sociale ?",c:"Mobilité sociale",
+fiche:[
+"La mobilité sociale intergénérationnelle compare la position sociale d’un individu à celle de ses parents. La mobilité intragénérationnelle compare les positions d’un même individu au cours de sa vie.",
+"On la mesure avec des tables de mobilité. La table de destinée répond à la question « que deviennent les enfants de… ? ». La table de recrutement répond à « d’où viennent les membres de… ? ».",
+"La mobilité observée (ou brute) se décompose en mobilité structurelle, due à la transformation de la structure des emplois (moins d’agriculteurs et d’ouvriers, plus de cadres), et en fluidité sociale.",
+"La fluidité sociale mesure l’égalité des chances d’accès aux positions, indépendamment des changements de structure. On la mesure avec des rapports de chances relatives (odds ratios). En France, elle progresse lentement.",
+"La mobilité peut être ascendante, descendante (déclassement) ou horizontale. Les femmes, longtemps mesurées par rapport au père, connaissent aujourd’hui plus de mobilité, notamment par rapport à leur mère.",
+"Les facteurs de la mobilité : l’évolution de la structure socioprofessionnelle, le niveau de formation (le diplôme), et les ressources et configurations familiales (capital économique, culturel, social, taille de la famille)."],
+meca:["La structure des emplois se transforme (tertiarisation, hausse des cadres et professions intermédiaires)","Il y a plus de places en haut de la hiérarchie qu’à la génération des parents","Une partie des enfants d’ouvriers et d’employés monte mécaniquement","C’est de la mobilité structurelle, même si l’égalité des chances ne progresse pas"],
+cartes:[
+["Mobilité sociale","Changement de position sociale d’un individu, entre générations ou au cours de sa vie."],
+["Mobilité intergénérationnelle","Comparaison entre la position sociale d’un individu et celle de ses parents."],
+["Mobilité intragénérationnelle","Changement de position sociale au cours de la vie active d’un individu."],
+["Table de destinée","Tableau qui indique, pour 100 individus d’une origine sociale donnée, la répartition de leurs positions sociales. « Que deviennent les enfants de… ? »"],
+["Table de recrutement","Tableau qui indique, pour 100 individus d’une catégorie donnée, la répartition de leurs origines sociales. « D’où viennent les… ? »"],
+["Mobilité observée","Ensemble des individus dont la position diffère de celle de leur parent. On l’appelle aussi mobilité brute."],
+["Mobilité structurelle","Part de la mobilité due à la transformation de la structure des emplois entre deux générations."],
+["Fluidité sociale","Mesure de l’égalité des chances d’accès aux positions sociales, indépendamment de la structure des emplois."],
+["Odds ratio","Rapport des chances relatives : compare les chances de deux groupes d’origine différente d’accéder à une position plutôt qu’à une autre."],
+["Reproduction sociale (immobilité)","Situation où un individu occupe la même position sociale que ses parents."],
+["Déclassement","Mobilité descendante : position sociale inférieure à celle des parents ou à celle à laquelle le diplôme donne droit."],
+["Paradoxe d’Anderson","Un individu plus diplômé que son père n’obtient pas forcément une position sociale plus élevée, car la valeur des diplômes baisse quand ils se diffusent."]],
+qcm:[
+["« Sur 100 fils de cadres, 50 sont cadres. » Cette donnée vient :",["D’une table de destinée","D’une table de recrutement","D’une table de PCS","D’une pyramide des âges"],0,"On part de l’origine (les pères) pour voir la destinée des fils."],
+["« Sur 100 ouvriers, 46 sont fils d’ouvriers. » Cette donnée vient :",["D’une table de destinée","D’une table de recrutement","D’un odds ratio","D’un taux de chômage"],1,"On part de la position actuelle pour voir d’où viennent les individus."],
+["La mobilité structurelle est due :",["À l’égalité des chances","À la transformation de la structure des emplois","Aux mariages","Au chômage"],1,"Exemple : la hausse du nombre de cadres crée des places pour des enfants d’autres milieux."],
+["La fluidité sociale mesure :",["Le nombre de déménagements","L’égalité des chances d’accès aux positions sociales","La hausse des salaires","La mobilité géographique"],1,"On la mesure avec des rapports de chances relatives."],
+["Un fils d’ouvrier devenu cadre connaît une mobilité :",["Descendante","Ascendante","Horizontale","Intragénérationnelle"],1,"Il occupe une position plus élevée que son père."],
+["Le paradoxe d’Anderson montre que :",["Plus de diplôme garantit une meilleure position","Avoir plus de diplômes que son père ne garantit pas une position plus élevée","Le diplôme ne sert à rien","Les filles réussissent moins"],1,"La diffusion des diplômes réduit leur valeur sur le marché du travail."],
+["Lequel n’est pas un facteur de la mobilité sociale au programme ?",["La structure socioprofessionnelle","Le niveau de formation","Les ressources familiales","Le taux de change"],3,"Les trois premiers sont les facteurs étudiés."]],
+trous:[
+"La table de [destinée] montre ce que deviennent les enfants d’une origine sociale donnée.",
+"La table de [recrutement] montre l’origine sociale des membres d’une catégorie.",
+"La mobilité due aux changements de la structure des emplois est la mobilité [structurelle].",
+"L’égalité des chances d’accès aux positions sociales se mesure par la [fluidité] sociale.",
+"Une mobilité vers une position inférieure à celle des parents est un [déclassement]."]},
+
+{id:"travail",part:"socio",bac:true,t:"Quelles mutations du travail et de l’emploi ?",c:"Travail et emploi",
+fiche:[
+"Le travail est une activité de production de biens et services. L’emploi est un travail encadré par un statut (salarié ou indépendant) et qui procure un revenu et des droits.",
+"La qualité de l’emploi dépend de plusieurs critères : salaire, conditions de travail, sécurité de l’emploi, temps de travail, perspectives de carrière, possibilité de concilier vie professionnelle et vie personnelle.",
+"Le modèle taylorien (organisation scientifique du travail) repose sur la division verticale (conception séparée de l’exécution) et horizontale (tâches parcellisées) du travail. Les modèles post-tayloriens recherchent polyvalence, autonomie et travail en équipe, mais l’intensification et le contrôle n’ont pas disparu.",
+"Le numérique transforme le travail : télétravail, plateformes, nouvelles formes de contrôle (algorithmes). Il brouille les frontières entre travail et hors-travail, et entre salariat et travail indépendant (micro-entrepreneurs, chauffeurs VTC, livreurs).",
+"On observe une polarisation de l’emploi : hausse des emplois très qualifiés et des emplois peu qualifiés de services, baisse des emplois intermédiaires routiniers.",
+"Le travail est un facteur d’intégration sociale (revenu, droits, liens, identité). Mais la précarité, le chômage et la dégradation des conditions de travail peuvent affaiblir ce pouvoir intégrateur (Serge Paugam distingue l’intégration assurée, incertaine, laborieuse et disqualifiante)."],
+meca:["Le numérique fait apparaître des plateformes (livraison, VTC)","Les travailleurs y ont souvent le statut d’indépendant (micro-entrepreneur)","Mais la plateforme fixe les prix et contrôle leur activité par algorithme","Ils ont moins de protections que des salariés : la frontière entre salariat et indépendance se brouille"],
+cartes:[
+["Travail","Activité humaine rémunérée ou non qui produit des biens et services."],
+["Emploi","Travail exercé dans un cadre légal, qui procure un revenu et donne accès à un statut et à des droits."],
+["Statut d’emploi","Situation juridique de l’emploi : salarié (contrat, lien de subordination) ou non salarié (indépendant)."],
+["Qualité de l’emploi","Ensemble des caractéristiques d’un emploi : salaire, conditions de travail, sécurité, temps de travail, perspectives, conciliation vie pro et vie perso."],
+["Taylorisme (OST)","Organisation scientifique du travail : séparation conception/exécution, parcellisation des tâches, salaire au rendement."],
+["Division verticale du travail","Séparation entre ceux qui conçoivent le travail et ceux qui l’exécutent."],
+["Division horizontale du travail","Découpage de la production en tâches simples et répétitives."],
+["Post-taylorisme","Formes d’organisation qui recherchent polyvalence, autonomie, travail en équipe, juste-à-temps."],
+["Polarisation de l’emploi","Hausse simultanée des emplois très qualifiés et peu qualifiés, et baisse des emplois intermédiaires."],
+["Plateforme numérique","Entreprise qui met en relation des clients et des travailleurs par une application."],
+["Précarité","Situation d’instabilité de l’emploi (CDD, intérim) ou de conditions de vie incertaines."],
+["Intégration par le travail","Le travail procure revenu, droits sociaux, liens sociaux et identité, et attache ainsi l’individu à la société."],
+["Intégration disqualifiante (Paugam)","Situation où le travail n’apporte ni satisfaction ni stabilité de l’emploi."]],
+qcm:[
+["Quelle est la différence entre travail et emploi ?",["Il n’y en a pas","L’emploi est un travail encadré par un statut, qui donne un revenu et des droits","Le travail est toujours rémunéré","L’emploi n’est jamais salarié"],1,"Le travail domestique est du travail mais pas un emploi."],
+["La séparation entre conception et exécution correspond à :",["La division horizontale du travail","La division verticale du travail","La polyvalence","Le télétravail"],1,"Les ingénieurs conçoivent, les ouvriers exécutent."],
+["Lequel est un trait du post-taylorisme ?",["Parcellisation extrême des tâches","Polyvalence et travail en équipe","Absence totale d’autonomie","Travail à la chaîne strict"],1,"Exemple : le toyotisme."],
+["La polarisation de l’emploi désigne :",["La hausse des emplois intermédiaires","La hausse des emplois aux deux extrémités de l’échelle des qualifications","La disparition des emplois qualifiés","La fin du salariat"],1,"Les emplois intermédiaires routiniers sont remplacés par l’automatisation."],
+["Les chauffeurs VTC illustrent :",["Le taylorisme","Le brouillage des frontières entre salariat et travail indépendant","La fonction publique","L’intégration assurée"],1,"Indépendants sur le papier, ils dépendent fortement de la plateforme."],
+["Lequel n’est pas un critère de qualité de l’emploi ?",["Le salaire","La sécurité de l’emploi","Les conditions de travail","Le taux d’intérêt"],3,"Les critères concernent l’emploi lui-même."],
+["Pour Paugam, l’intégration « disqualifiante » combine :",["Satisfaction au travail et emploi stable","Insatisfaction au travail et emploi instable","Satisfaction et instabilité","Insatisfaction et stabilité"],1,"Insatisfaction et stabilité correspondent à l’intégration laborieuse."]],
+trous:[
+"Le taylorisme sépare la conception et l’exécution : c’est la division [verticale] du travail.",
+"La hausse des emplois très qualifiés et peu qualifiés s’appelle la [polarisation] de l’emploi.",
+"Le salarié est lié à son employeur par un lien de [subordination].",
+"Le travail peut être un facteur d’[intégration] sociale.",
+"Les modèles post-tayloriens recherchent la [polyvalence] des salariés."]},
+
+{id:"engagement",part:"socio",bac:true,t:"Comment expliquer l’engagement politique dans les sociétés démocratiques ?",c:"Engagement politique",
+fiche:[
+"L’engagement politique prend plusieurs formes : voter, militer dans un parti ou un syndicat, s’engager dans une association, manifester, signer une pétition, pratiquer la consommation engagée (boycott, « buycott »).",
+"Mancur Olson pose le paradoxe de l’action collective : un individu rationnel a intérêt à laisser les autres se mobiliser, puisqu’il profitera du résultat sans en payer le coût (passager clandestin).",
+"Ce paradoxe est dépassé par des incitations sélectives (avantages réservés aux participants), par des rétributions symboliques (reconnaissance, liens, sentiment d’utilité) et par la structure des opportunités politiques (contexte plus ou moins favorable à la mobilisation).",
+"L’engagement dépend de variables sociologiques : PCS, diplôme, âge et génération, sexe. Les plus diplômés et les catégories supérieures participent davantage aux formes conventionnelles.",
+"L’action collective se transforme. Ses objets : à côté des conflits du travail, de nouveaux enjeux (environnement, droits des minorités, féminisme) que Ronald Inglehart relie aux valeurs post-matérialistes. Ses acteurs : associations, collectifs, coordinations, en plus des syndicats et partis.",
+"Ses répertoires d’action changent aussi (Charles Tilly) : usage des réseaux sociaux, actions spectaculaires, désobéissance civile."],
+meca:["Une mobilisation vise un bien collectif qui profitera à tous","Participer a un coût (temps, argent, risques)","Chacun a intérêt à laisser les autres agir : comportement de passager clandestin","Sans incitations sélectives, la mobilisation reste faible (paradoxe d’Olson)"],
+cartes:[
+["Engagement politique","Ensemble des formes de participation à la vie politique : vote, militantisme, associations, manifestations, pétitions…"],
+["Paradoxe de l’action collective","Un groupe ayant des intérêts communs ne se mobilise pas forcément, car chacun a intérêt à laisser les autres agir (Olson)."],
+["Passager clandestin","Individu qui profite d’un bien collectif sans contribuer à son coût."],
+["Incitations sélectives","Avantages réservés aux participants d’une action collective, ou sanctions pour ceux qui ne participent pas."],
+["Rétributions symboliques","Gains non matériels de l’engagement : reconnaissance, sociabilité, estime de soi."],
+["Structure des opportunités politiques","Contexte politique plus ou moins favorable à une mobilisation (ouverture du pouvoir, alliés, répression)."],
+["Répertoire d’action collective","Ensemble des moyens d’action disponibles pour un groupe à une époque donnée (Charles Tilly)."],
+["Valeurs post-matérialistes","Valeurs centrées sur l’épanouissement, la qualité de vie, l’environnement, apparues avec l’élévation du niveau de vie (Inglehart)."],
+["Nouveaux mouvements sociaux","Mobilisations apparues à partir des années 1970 autour d’enjeux culturels et identitaires (écologie, féminisme)."],
+["Consommation engagée","Utiliser ses achats comme moyen d’action politique : boycott ou achat militant."],
+["Militantisme","Engagement actif et durable au sein d’une organisation (parti, syndicat, association)."]],
+qcm:[
+["Le paradoxe de l’action collective a été formulé par :",["Charles Tilly","Mancur Olson","Ronald Inglehart","Karl Marx"],1,"Dans La Logique de l’action collective (1965)."],
+["Un individu qui profite d’une hausse de salaire obtenue par une grève sans y avoir participé est :",["Un militant","Un passager clandestin","Un syndicaliste","Un leader d’opinion"],1,"Il bénéficie du bien collectif sans en payer le coût."],
+["Une incitation sélective est :",["Un avantage réservé aux participants","Un impôt","Un vote","Une loi"],0,"Exemple : des services juridiques réservés aux adhérents d’un syndicat."],
+["Le répertoire d’action collective est une notion de :",["Charles Tilly","Pierre Bourdieu","Émile Durkheim","Max Weber"],0,"Il varie selon les époques et les groupes."],
+["Les valeurs post-matérialistes concernent surtout :",["La sécurité matérielle","L’épanouissement personnel et l’environnement","Les salaires uniquement","La religion"],1,"Inglehart les relie à la hausse du niveau de vie."],
+["Boycotter une marque pour des raisons éthiques est une forme de :",["Consommation engagée","Vote","Grève","Militantisme partisan"],0,"Les achats deviennent un moyen d’action politique."],
+["Qui participe le plus souvent aux formes conventionnelles de participation ?",["Les moins diplômés","Les plus diplômés","Les plus jeunes","Il n’y a aucune différence"],1,"Le diplôme est une variable très liée à la participation."]],
+trous:[
+"Pour Olson, chacun a intérêt à se comporter en passager [clandestin].",
+"Les avantages réservés aux participants d’une mobilisation sont des incitations [sélectives].",
+"Charles Tilly parle de [répertoire] d’action collective.",
+"Inglehart relie les nouveaux mouvements sociaux aux valeurs [post-matérialistes].",
+"Le contexte favorable ou non à une mobilisation est la structure des [opportunités] politiques."]},
+
+{id:"justice",part:"rc",bac:false,t:"Quelles inégalités sont compatibles avec les différentes conceptions de la justice sociale ?",c:"Justice sociale",
+fiche:[
+"Les inégalités économiques et sociales sont multiformes (revenus, patrimoine, santé, éducation, logement) et cumulatives : elles se renforcent les unes les autres.",
+"Outils de mesure : rapport interdécile (D9/D1), courbe de Lorenz, coefficient de Gini (de 0 pour l’égalité parfaite à 1 pour l’inégalité maximale), part du revenu ou du patrimoine détenue par les 1 % les plus riches.",
+"On distingue l’égalité des droits, l’égalité des chances et l’égalité des situations.",
+"Plusieurs conceptions de la justice sociale s’opposent : l’utilitarisme (maximiser le bien-être total), le libertarisme (respect des libertés et de la propriété, intervention minimale de l’État), l’égalitarisme libéral de Rawls (les inégalités sont justes si elles profitent aux plus défavorisés et si les positions sont ouvertes à tous), l’égalitarisme strict.",
+"Les pouvoirs publics agissent par la fiscalité (impôts progressifs), la protection sociale, les services collectifs (éducation, santé) et les mesures de lutte contre les discriminations.",
+"Cette action fait débat : son efficacité (effets désincitatifs possibles), sa légitimité (consentement à l’impôt) et ses risques (passager clandestin, non-recours aux droits)."],
+meca:["L’impôt progressif prélève une part plus forte des revenus élevés","Les recettes financent prestations sociales et services collectifs","Les ménages modestes en bénéficient davantage","Les inégalités de revenu disponible sont plus faibles que les inégalités de revenus primaires : c’est la redistribution verticale"],
+cartes:[
+["Rapport interdécile (D9/D1)","Rapport entre le revenu au-dessus duquel se trouvent les 10 % les plus riches et celui en dessous duquel se trouvent les 10 % les plus pauvres."],
+["Courbe de Lorenz","Courbe qui représente la part cumulée des revenus détenue par une part cumulée de la population."],
+["Coefficient de Gini","Indicateur d’inégalité compris entre 0 (égalité parfaite) et 1 (un seul individu détient tout)."],
+["Égalité des droits","Tous les individus ont les mêmes droits devant la loi."],
+["Égalité des chances","Chacun a les mêmes chances d’accéder à toutes les positions, quelle que soit son origine."],
+["Égalité des situations","Réduction des écarts de conditions de vie (revenus, patrimoine, logement…)."],
+["Utilitarisme","Conception selon laquelle une société juste maximise la somme des bien-êtres individuels."],
+["Libertarisme","Conception qui place la liberté individuelle et la propriété au-dessus de tout, et refuse la redistribution."],
+["Égalitarisme libéral (Rawls)","Les inégalités sont justes si elles profitent aux plus défavorisés (principe de différence) et si les positions sont ouvertes à tous."],
+["Impôt progressif","Impôt dont le taux augmente quand le revenu augmente."],
+["Redistribution verticale","Transfert des ménages aisés vers les ménages modestes."],
+["Discrimination","Traitement défavorable d’une personne en raison d’un critère interdit par la loi (origine, sexe, âge…)."]],
+qcm:[
+["Un coefficient de Gini égal à 0 signifie :",["Une inégalité maximale","Une égalité parfaite","Une absence de données","Un revenu nul"],1,"Plus il est proche de 1, plus la répartition est inégale."],
+["Pour Rawls, une inégalité est juste si :",["Elle profite aux plus défavorisés","Elle maximise la richesse totale","Elle résulte du marché","Elle est faible"],0,"C’est le principe de différence."],
+["Le libertarisme :",["Défend une forte redistribution","Défend la liberté et la propriété et refuse la redistribution","Vise l’égalité des situations","Est une conception marxiste"],1,"Exemple : Robert Nozick."],
+["Un impôt progressif est un impôt dont :",["Le taux baisse avec le revenu","Le taux augmente avec le revenu","Le montant est le même pour tous","Le taux est fixe"],1,"En France, l’impôt sur le revenu est progressif."],
+["Les quotas de bourses pour les élèves modestes visent :",["L’égalité des droits","L’égalité des chances","L’égalité des situations","L’utilitarisme"],1,"Ils compensent des handicaps de départ."],
+["Le rapport interdécile D9/D1 compare :",["Les 1 % les plus riches au reste","Le seuil des 10 % les plus riches et celui des 10 % les plus pauvres","Les hommes et les femmes","Le revenu moyen et le revenu médian"],1,"Plus il est élevé, plus les écarts sont importants."]],
+trous:[
+"Le coefficient de [Gini] varie entre 0 et 1.",
+"Pour [Rawls], les inégalités sont justes si elles profitent aux plus défavorisés.",
+"Un impôt dont le taux augmente avec le revenu est un impôt [progressif].",
+"Le transfert des ménages aisés vers les ménages modestes est la redistribution [verticale]."]},
+
+{id:"environnement",part:"rc",bac:true,t:"Quelle action publique pour l’environnement ?",c:"Environnement",
+fiche:[
+"Un enjeu devient un problème public quand des acteurs le font reconnaître et le mettent à l’agenda politique : pouvoirs publics, ONG, entreprises, experts (comme le GIEC), partis, mouvements citoyens. Ces acteurs coopèrent mais entrent aussi en conflit.",
+"L’action publique pour l’environnement se joue à plusieurs échelles : locale, nationale, européenne, mondiale (COP, Accord de Paris de 2015 visant à limiter le réchauffement bien en dessous de 2 °C).",
+"Le climat est un bien commun : non excluable (on ne peut empêcher personne d’en profiter) et rival (son usage par les uns dégrade celui des autres). Chaque pays a intérêt à laisser les autres réduire leurs émissions : c’est un problème de passager clandestin qui rend les accords internationaux difficiles.",
+"La pollution est une externalité négative : le pollueur ne supporte pas le coût qu’il impose aux autres. L’objectif des politiques est d’internaliser cette externalité.",
+"Trois instruments : la réglementation (normes, interdictions), la taxation (taxe carbone, principe pollueur-payeur, idée de Pigou), les marchés de quotas d’émission (le système européen SEQE-UE fixe un plafond d’émissions et laisse les entreprises échanger leurs droits). Les subventions à l’innovation verte complètent ces outils.",
+"Chaque instrument a ses limites : la norme est simple mais peu incitative au-delà du seuil, la taxe pèse plus sur les ménages modestes et peut être mal acceptée, le prix des quotas peut être trop bas ou instable."],
+meca:["L’État fixe un prix sur le carbone (taxe)","Les activités polluantes coûtent plus cher","Les entreprises et les ménages sont incités à réduire leurs émissions et à innover","Le pollueur paie le coût qu’il impose aux autres : l’externalité est internalisée"],
+cartes:[
+["Problème public","Situation reconnue comme posant problème et nécessitant une intervention des pouvoirs publics."],
+["Mise à l’agenda","Processus par lequel un problème devient l’objet d’une action des pouvoirs publics."],
+["Externalité négative","Effet défavorable de l’activité d’un agent sur d’autres agents, sans compensation. Exemple : la pollution."],
+["Internaliser une externalité","Faire supporter à l’agent qui la cause le coût de l’externalité."],
+["Bien commun","Bien rival (son usage réduit celui des autres) et non excluable (on ne peut empêcher son usage)."],
+["Passager clandestin (climat)","Pays qui profite des réductions d’émissions des autres sans faire d’efforts lui-même."],
+["Réglementation","Instrument qui impose des normes ou des interdictions (par exemple, des seuils d’émissions)."],
+["Taxe carbone","Taxe sur les émissions de CO2, qui donne un prix à la pollution."],
+["Principe pollueur-payeur","Le pollueur doit payer le coût des dommages qu’il cause. Idée liée à l’économiste Pigou."],
+["Marché de quotas d’émission","Les pouvoirs publics fixent un plafond d’émissions et distribuent des droits que les entreprises peuvent s’échanger."],
+["Accord de Paris (2015)","Accord adopté à la COP21 qui vise à limiter le réchauffement bien en dessous de 2 °C."],
+["GIEC","Groupe d’experts intergouvernemental sur l’évolution du climat, qui fait la synthèse des travaux scientifiques."]],
+qcm:[
+["La pollution d’une usine qui dégrade la santé des riverains est :",["Une externalité positive","Une externalité négative","Un bien commun","Un quota"],1,"Un coût imposé à d’autres sans compensation."],
+["Le climat est un bien commun car il est :",["Rival et excluable","Non rival et excluable","Rival et non excluable","Non rival et non excluable"],2,"On ne peut empêcher personne d’émettre, et les émissions des uns dégradent le climat de tous."],
+["Une taxe carbone est un instrument :",["De réglementation","De taxation","De marché de quotas","De subvention"],1,"Elle donne un prix aux émissions."],
+["Dans un marché de quotas d’émission, ce que les pouvoirs publics fixent, c’est :",["Le prix du carbone","La quantité totale d’émissions autorisée","Le nombre d’entreprises","Les salaires"],1,"Le prix se forme ensuite par l’échange des quotas."],
+["Pourquoi les accords climatiques internationaux sont-ils difficiles à obtenir ?",["Parce que le climat est un bien privé","À cause des comportements de passager clandestin","Parce que la pollution n’existe pas","Parce que les ONG s’y opposent"],1,"Chaque pays a intérêt à laisser les autres faire l’effort."],
+["Une limite souvent avancée contre la taxe carbone est :",["Elle n’a aucun effet sur les prix","Elle pèse proportionnellement plus sur les ménages modestes","Elle est impossible à calculer","Elle est interdite en Europe"],1,"Les ménages modestes consacrent une plus grande part de leur budget à l’énergie."],
+["L’Accord de Paris a été adopté lors de :",["La COP21 en 2015","Le sommet de Rio en 1992","Le protocole de Kyoto en 1997","La COP28 en 2023"],0,"Objectif : rester bien en dessous de 2 °C de réchauffement."]],
+trous:[
+"La pollution est une externalité [négative].",
+"Le principe [pollueur-payeur|pollueur payeur] veut que le pollueur paie les dommages qu’il cause.",
+"Le système européen d’échange de [quotas] d’émission fixe un plafond d’émissions.",
+"Le climat est un bien [commun], rival et non excluable.",
+"Faire payer au pollueur le coût de la pollution, c’est [internaliser] l’externalité."]}
+];
+
+{
+const PARTS={eco:["Science économique","Croissance, commerce, chômage, finance, Europe."],socio:["Sociologie et science politique","Structure sociale, école, mobilité, travail, engagement."],rc:["Regards croisés","Justice sociale et environnement."]};
+CH.forEach((c,i)=>c.n=i+1);
+const KEY="ses-revision-v1";
+let S={xp:0,cards:{},qcm:{},trous:{},last:"",streak:0};
+try{const r=localStorage.getItem(KEY);if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const dstr=d=>d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();
+const today=()=>dstr(new Date());
+const yesterday=()=>{const d=new Date();d.setDate(d.getDate()-1);return dstr(d)};
+function gain(n){S.xp+=n;const t=today();if(S.last!==t){S.streak=S.last===yesterday()?S.streak+1:1;S.last=t}save();stats()}
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const norm=s=>s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[’']/g,"'").replace(/[-\s]+/g," ").trim();
+const byId=id=>CH.find(c=>c.id===id);
+const cid=(c,i)=>c.id+"-"+i;
+const known=c=>c.cartes.filter((_,i)=>S.cards[cid(c,i)]===2).length;
+const tdone=c=>c.trous.filter((_,i)=>S.trous[cid(c,i)]).length;
+const prog=c=>Math.round((known(c)/c.cartes.length+(S.qcm[c.id]||0)+tdone(c)/c.trous.length)/3*100);
+const allCards=()=>CH.flatMap(c=>c.cartes.map((x,i)=>({c,i,r:x[0],v:x[1]})));
+const toRevise=()=>allCards().filter(k=>S.cards[cid(k.c,k.i)]===1);
+const $=id=>document.getElementById(id);
+const app=$("app"),top=$("top");
+let view="home";
+
+function stats(){
+  const tot=allCards().length,k=allCards().filter(x=>S.cards[cid(x.c,x.i)]===2).length;
+  const streak=S.last===today()||S.last===yesterday()?S.streak:0;
+  const html=`<div class="stat"><b>${S.xp}</b><span>points</span></div><div class="stat"><b>${streak}</b><span>jour${streak>1?"s":""} de suite</span></div><div class="stat"><b>${k}/${tot}</b><span>cartes sues</span></div>`;
+  const el=$("stats");if(el)el.innerHTML=html;
+  const rv=$("nrev");if(rv)rv.textContent=toRevise().length;
+}
+function header(){
+  if(view==="home"){
+    const bac=allCards().filter(k=>k.c.bac);
+    const d=new Date();const k=bac[(d.getFullYear()*372+d.getMonth()*31+d.getDate())%bac.length];
+    top.className="band top";
+    top.innerHTML=`<div class="wrap"><div><h1>Révisions SES, terminale</h1><p>Douze chapitres du programme. Pour chacun : une fiche, des flashcards, un QCM et des phrases à compléter. Chaque bonne réponse rapporte des points.</p>
+    <div class="stats" id="stats"></div>
+    <div class="btns"><button class="b w" type="button" data-go="defi">Défi bac : 10 questions</button><button class="b g" type="button" data-go="revoir">Cartes à revoir (<span id="nrev">0</span>)</button></div></div>
+    <div class="stackpic"><div class="flipbox"><button class="flip" id="daily" type="button" aria-label="Retourner la carte du jour">
+    <div class="face"><small>Carte du jour · ${k.c.c}</small><div class="term">${k.r}</div><div class="hint">Touche pour retourner</div></div>
+    <div class="face back"><small>${k.r}</small><div class="def">${k.v}</div></div></button></div></div></div>`;
+    $("daily").onclick=e=>e.currentTarget.classList.toggle("on");
+  }else{
+    top.className="band top small";
+    top.innerHTML=`<div class="wrap"><a class="home-link" href="#"><h1>Révisions SES</h1></a><div class="stats" id="stats"></div></div>`;
+  }
+  stats();
+}
+function home(){
+  app.innerHTML=Object.keys(PARTS).map(p=>`<section class="part"><h2>${PARTS[p][0]}</h2><p>${PARTS[p][1]}</p><div class="grid">${
+    CH.filter(c=>c.part===p).map(c=>{const v=prog(c);return `<button class="tile" type="button" data-go="${c.id}-fiche">
+    <span class="tag ${c.bac?"":"off"}">${c.bac?"Au bac écrit 2027":"Contrôle continu"}</span>
+    <h3>${c.n}. ${c.c}</h3><span class="q">${c.t}</span>
+    <span class="bar"><i style="width:${v}%"></i></span><span class="pct"><span>Maîtrise</span><span>${v} %</span></span></button>`}).join("")
+  }</div></section>`).join("");
+}
+const TABS=[["fiche","Fiche"],["cartes","Flashcards"],["qcm","QCM"],["trous","À trous"]];
+function chapter(c,tab){
+  app.innerHTML=`<a class="back" href="#">← Tous les chapitres</a>
+  <div class="chead"><span class="tag ${c.bac?"":"off"}">${c.bac?"Au bac écrit 2027":"Contrôle continu"}</span><h2>${c.n}. ${c.c}</h2><p class="q">${c.t}</p></div>
+  <div class="tabs" role="tablist">${TABS.map(t=>`<button class="tab" role="tab" type="button" aria-selected="${t[0]===tab}" data-go="${c.id}-${t[0]}">${t[1]}</button>`).join("")}</div>
+  <div id="pane"></div>`;
+  const pane=$("pane");
+  if(tab==="fiche"){
+    pane.innerHTML=`<div class="paper"><h3 style="margin-top:0">Ce qu’il faut retenir</h3>${c.fiche.map(p=>`<p>${p}</p>`).join("")}
+    <h3>Le mécanisme à savoir expliquer</h3><ol class="meca">${c.meca.map(m=>`<li>${m}</li>`).join("")}</ol>
+    <h3>Les notions clés</h3><div class="chips">${c.cartes.map(k=>`<span class="chip">${k[0]}</span>`).join("")}</div>
+    <div class="btns" style="margin-top:26px"><button class="b" type="button" data-go="${c.id}-cartes">Réviser les notions en flashcards</button></div></div>`;
+  }
+  if(tab==="cartes")deck(pane,c.cartes.map((x,i)=>({c,i,r:x[0],v:x[1]})),c);
+  if(tab==="qcm")quiz(pane,c.qcm.map(q=>({c,q})),c);
+  if(tab==="trous")trous(pane,c);
+}
+function deck(pane,cards,c){
+  let q=shuf(cards.filter(k=>S.cards[cid(k.c,k.i)]!==2)).concat(shuf(cards.filter(k=>S.cards[cid(k.c,k.i)]===2)));
+  if(!q.length){pane.innerHTML=`<div class="end work"><p>Aucune carte à revoir pour l’instant. Bravo.</p></div>`;return}
+  let pos=0,ok=0,ko=0;const total=q.length,again=new Set();
+  function show(){
+    if(pos>=q.length){
+      pane.innerHTML=`<div class="end work"><div>Série terminée</div><div class="big">${ok}/${ok+ko}</div><div>cartes sues du premier coup ou après révision</div>
+      <div class="btns"><button class="b" type="button" id="again">Recommencer</button>${c?`<button class="b g" type="button" data-go="${c.id}-qcm">Passer au QCM</button>`:""}</div></div>`;
+      $("again").onclick=()=>deck(pane,cards,c);return}
+    const k=q[pos];
+    pane.innerHTML=`<div class="work"><div class="meta"><span>Carte ${Math.min(pos+1,q.length)} sur ${q.length}${q.length>total?" (dont cartes ratées)":""}</span><span>${c?"":k.c.c}</span></div>
+    <div class="flipbox"><button class="flip" id="fc" type="button" aria-label="Retourner la carte">
+    <div class="face"><small>${k.c.c}</small><div class="term">${k.r}</div><div class="hint">Donne la définition dans ta tête, puis retourne</div></div>
+    <div class="face back"><small>${k.r}</small><div class="def">${k.v}</div></div></button></div>
+    <div class="judge"><button class="b r" type="button" id="no" disabled>À revoir</button><button class="b" style="background:var(--ok)" type="button" id="yes" disabled>Je savais</button></div>
+    <div class="kbd">Clavier : espace pour retourner, ← à revoir, → je savais.</div></div>`;
+    const fc=$("fc");
+    fc.onclick=()=>{fc.classList.toggle("on");$("no").disabled=$("yes").disabled=false};
+    $("yes").onclick=()=>judge(true);$("no").onclick=()=>judge(false);
+  }
+  function judge(y){
+    const k=q[pos],id=cid(k.c,k.i);
+    if(y){if(S.cards[id]!==2)gain(3);S.cards[id]=2;ok++}
+    else{S.cards[id]=1;ko++;if(!again.has(id)){again.add(id);q.push(k)}}
+    save();stats();pos++;show();
+  }
+  pane.onkeydown=null;
+  document.onkeydown=e=>{const fc=$("fc");if(!fc||e.target.tagName==="INPUT")return;
+    if(e.key===" "){e.preventDefault();fc.click()}
+    else if(e.key==="ArrowRight"&&!$("yes").disabled)judge(true);
+    else if(e.key==="ArrowLeft"&&!$("no").disabled)judge(false)};
+  show();
+}
+function quiz(pane,items,c,limit){
+  let qs=shuf(items).slice(0,limit||items.length).map(it=>{const o=it.q[1].map((t,i)=>({t,good:i===it.q[2]}));return {c:it.c,q:it.q[0],o:shuf(o),ex:it.q[3]}});
+  let pos=0,score=0,serie=0,best=0;
+  function show(){
+    if(pos>=qs.length){
+      const f=score/qs.length;
+      if(c&&f>(S.qcm[c.id]||0)){S.qcm[c.id]=f;save()}
+      const msg=f===1?"Sans faute.":f>=.75?"Très bien, encore un petit effort.":f>=.5?"C’est la moyenne. Relis la fiche et recommence.":"Relis la fiche du chapitre, puis retente.";
+      pane.innerHTML=`<div class="end work"><div>Score</div><div class="big">${score}/${qs.length}</div><div>${msg} Meilleure série : ${best} bonnes réponses d’affilée.</div>
+      <div class="btns"><button class="b" type="button" id="again">Rejouer</button>${c?`<button class="b g" type="button" data-go="${c.id}-fiche">Relire la fiche</button>`:""}</div></div>`;
+      $("again").onclick=()=>quiz(pane,items,c,limit);stats();return}
+    const x=qs[pos];
+    pane.innerHTML=`<div class="work"><div class="meta"><span>Question ${pos+1} sur ${qs.length}${c?"":" · "+x.c.c}</span><span>Série : ${serie}</span></div>
+    <p class="qq">${x.q}</p><div class="opts">${x.o.map((o,i)=>`<button class="opt" type="button" data-i="${i}">${o.t}</button>`).join("")}</div><div id="fb"></div></div>`;
+    pane.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{
+      const o=x.o[+b.dataset.i];
+      pane.querySelectorAll(".opt").forEach((bb,i)=>{bb.disabled=true;if(x.o[i].good)bb.classList.add("good")});
+      if(o.good){score++;serie++;best=Math.max(best,serie);gain(serie>=3?15:10)}else{b.classList.add("bad");serie=0}
+      $("fb").innerHTML=`<div class="ex"><b>${o.good?"Bonne réponse"+(serie>=3?" · série de "+serie+", bonus":""):"Raté"}</b>${x.ex}</div><div class="btns" style="margin-top:14px"><button class="b" type="button" id="next">${pos+1<qs.length?"Question suivante":"Voir mon score"}</button></div>`;
+      $("next").focus();$("next").onclick=()=>{pos++;show()};
+    });
+  }
+  show();
+}
+function trous(pane,c){
+  pane.innerHTML=`<div class="work"><p style="margin-top:0;color:var(--soft)">Complète avec le mot exact du cours. Les accents et les majuscules ne comptent pas.</p>${c.trous.map((t,ti)=>{
+    let n=0;const html=t.split(/\[([^\]]+)\]/).map((s,i)=>{if(i%2===0)return s;const a=s.split("|");const w=Math.max(a[0].length,4);return `<input aria-label="Mot manquant ${++n}" data-a="${s}" size="${w}" autocomplete="off" spellcheck="false">`}).join("");
+    return `<div class="trou" data-t="${ti}"><p>${html}</p><div class="btns"><button class="b" type="button" data-k="check">Vérifier</button><button class="b g" type="button" data-k="hint">Indice</button><button class="b g" type="button" data-k="sol">Solution</button><span class="done">${S.trous[cid(c,ti)]?"Réussi":""}</span></div></div>`}).join("")}
+  <div class="btns" style="margin-top:22px"><button class="b g" type="button" data-go="${c.id}-qcm">Retour au QCM</button><button class="b" type="button" data-go="defi">Défi bac</button></div></div>`;
+  pane.querySelectorAll(".trou").forEach(box=>{
+    const ins=[...box.querySelectorAll("input")],ti=+box.dataset.t,dn=box.querySelector(".done");
+    const ok=inp=>inp.dataset.a.split("|").some(a=>norm(a)===norm(inp.value));
+    const check=()=>{let all=true;ins.forEach(i=>{const g=ok(i);i.classList.toggle("okk",g);i.classList.toggle("ko",!g);if(!g)all=false});
+      if(all){if(!S.trous[cid(c,ti)]){S.trous[cid(c,ti)]=1;gain(5)}dn.textContent="Réussi"}else dn.textContent=""};
+    box.querySelector('[data-k=check]').onclick=check;
+    ins.forEach(i=>i.onkeydown=e=>{if(e.key==="Enter")check()});
+    box.querySelector('[data-k=hint]').onclick=()=>ins.forEach(i=>{if(!ok(i)){const a=i.dataset.a.split("|")[0];i.placeholder=a.slice(0,Math.ceil(a.length/3))+"…";i.value=""}});
+    box.querySelector('[data-k=sol]').onclick=()=>ins.forEach(i=>{i.value=i.dataset.a.split("|")[0];i.classList.remove("ko")});
+  });
+}
+function route(){
+  document.onkeydown=null;
+  const h=location.hash.slice(1);
+  if(h==="defi"){view="defi";header();app.innerHTML=`<a class="back" href="#">← Tous les chapitres</a><div class="chead"><h2>Défi bac</h2><p class="q">10 questions tirées au hasard dans les 9 chapitres de l’épreuve écrite 2027. Trois bonnes réponses d’affilée donnent un bonus.</p></div><div id="pane"></div>`;
+    quiz($("pane"),CH.filter(c=>c.bac).flatMap(c=>c.qcm.map(q=>({c,q}))),null,10);}
+  else if(h==="revoir"){view="revoir";header();app.innerHTML=`<a class="back" href="#">← Tous les chapitres</a><div class="chead"><h2>Cartes à revoir</h2><p class="q">Toutes les cartes que tu as marquées « À revoir », tous chapitres confondus.</p></div><div id="pane"></div>`;
+    deck($("pane"),toRevise(),null);}
+  else{const m=h.match(/^([a-z]+)-(fiche|cartes|qcm|trous)$/);const c=m&&byId(m[1]);
+    if(c){view="ch";header();chapter(c,m[2])}else{view="home";header();home()}}
+  window.scrollTo(0,0);
+}
+document.addEventListener("click",e=>{const g=e.target.closest("[data-go]");if(g){e.preventDefault();const h="#"+g.dataset.go;if(location.hash===h)route();else location.hash=h}});
+$("reset").onclick=()=>$("confirm").classList.add("on");
+$("rzno").onclick=()=>$("confirm").classList.remove("on");
+$("rzyes").onclick=()=>{S={xp:0,cards:{},qcm:{},trous:{},last:"",streak:0};save();$("confirm").classList.remove("on");route()};
+window.addEventListener("hashchange",route);
+route();
+}
+</script>
+</body>
+</html>
